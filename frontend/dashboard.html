@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Dashboard</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+
+.section-title{
+    margin:30px 0 15px;
+}
+
+.logout{
+    float:right;
+}
+
+textarea{
+    width:100%;
+    min-height:120px;
+}
+
+pre{
+    white-space:pre-wrap;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>Healthcare Appointment Manager</h1>
+
+<p>Secure • Fast • AI Powered</p>
+
+</header>
+
+<div class="container">
+
+<button class="btn logout" onclick="logout()">
+Logout
+</button>
+
+<h2 id="welcome">
+Welcome
+</h2>
+
+<h2 class="section-title">
+🩺 Available Doctors
+</h2>
+
+<div
+id="doctorList"
+class="grid">
+</div>
+
+<h2 class="section-title">
+My Appointments
+</h2>
+
+<div
+id="appointmentList"
+class="grid">
+</div>
+
+<h2 class="section-title">
+AI Symptom Assistant
+</h2>
+
+<div class="card">
+
+<textarea
+id="symptoms"
+placeholder="Describe your symptoms..."></textarea>
+
+<br><br>
+
+<button
+class="btn"
+onclick="analyzeSymptoms()">
+
+Analyze Symptoms
+
+</button>
+
+<br><br>
+
+<pre id="aiResult"></pre>
+
+</div>
+
+</div>
+
+<script>
+
+const API="http://localhost:3000";
+
+const token=localStorage.getItem("token");
+
+const user=
+JSON.parse(localStorage.getItem("user"));
+
+if(!token){
+
+window.location.href="login.html";
+
+}
+
+document.getElementById("welcome").innerText=
+`Welcome ${user.name}`;
+
+async function loadDoctors(){
+
+const response=
+await fetch(
+
+`${API}/api/doctors`,
+
+{
+
+headers:{
+
+Authorization:`Bearer ${token}`
+
+}
+
+}
+
+);
+
+const result=
+await response.json();
+
+const container=
+document.getElementById("doctorList");
+
+container.innerHTML="";
+
+result.data.forEach(doctor=>{
+
+container.innerHTML+=`
+
+<div class="card">
+
+<h3>${doctor.name}</h3>
+
+<p>${doctor.specialization}</p>
+
+<p>${doctor.experience} Years Experience</p>
+
+<p>
+
+${doctor.available?"Available":"Unavailable"}
+
+</p>
+
+<button
+class="btn"
+onclick="bookAppointment('${doctor.id}')">
+
+Book Appointment
+
+</button>
+
+</div>
+
+`;
+
+});
+
+}
+
+async function loadAppointments(){
+
+const response=
+await fetch(
+
+`${API}/api/appointments`,
+
+{
+
+headers:{
+
+Authorization:`Bearer ${token}`
+
+}
+
+}
+
+);
+
+const result=
+await response.json();
+
+const container=
+document.getElementById("appointmentList");
+
+container.innerHTML="";
+
+result.data.forEach(a=>{
+
+container.innerHTML+=`
+
+<div class="card">
+
+<h3>${a.date.substring(0,10)}</h3>
+
+<p>${a.time}</p>
+
+<p>Status: ${a.status}</p>
+
+</div>
+
+`;
+
+});
+
+}
+
+async function bookAppointment(id){
+
+const date=
+prompt("Appointment Date (YYYY-MM-DD)");
+
+const time=
+prompt("Time (HH:MM)");
+
+if(!date||!time){
+
+return;
+
+}
+
+const response=
+await fetch(
+
+`${API}/api/appointments`,
+
+{
+
+method:"POST",
+
+headers:{
+
+"Content-Type":"application/json",
+
+Authorization:`Bearer ${token}`
+
+},
+
+body:JSON.stringify({
+
+doctorId:id,
+
+date,
+
+time
+
+})
+
+}
+
+);
+
+const result=
+await response.json();
+
+alert(result.message);
+
+loadAppointments();
+
+}
+
+async function analyzeSymptoms() {
+
+    const symptoms =
+        document.getElementById("symptoms").value;
+
+    if (!symptoms) {
+
+        alert("Please enter symptoms.");
+
+        return;
+
+    }
+
+    document.getElementById("aiResult").innerText =
+        "Analyzing...";
+
+    const response = await fetch(
+
+        `${API}/api/ai/symptoms`,
+
+        {
+
+            method: "POST",
+
+            headers: {
+
+                "Content-Type": "application/json",
+
+                Authorization: `Bearer ${token}`
+
+            },
+
+            body: JSON.stringify({
+
+                symptoms
+
+            })
+
+        }
+
+    );
+
+    const result = await response.json();
+
+    if(result.success){
+
+        document.getElementById("aiResult").innerText =
+            result.response;
+
+    }
+    else{
+
+        document.getElementById("aiResult").innerText =
+            result.message;
+
+    }
+
+}
+
+function logout(){
+
+localStorage.clear();
+
+window.location.href="login.html";
+
+}
+
+loadDoctors();
+
+loadAppointments();
+
+</script>
+
+</body>
+</html>
